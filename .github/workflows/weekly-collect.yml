@@ -1,0 +1,56 @@
+name: Weekly Regulation Collection
+
+on:
+  schedule:
+    # Every Sunday at 02:00 UTC
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install package
+        run: pip install -e .
+
+      - name: Collect 산학협력단 regulations (no API key needed)
+        env:
+          CNU_REG_DATA_DIR: .
+        run: cnu-collect --source iuc
+
+      - name: Collect 대학규정 (law.go.kr)
+        if: ${{ secrets.LAW_GO_KR_OC != '' }}
+        env:
+          CNU_REG_DATA_DIR: .
+          LAW_GO_KR_OC: ${{ secrets.LAW_GO_KR_OC }}
+        run: cnu-collect --source univ
+
+      - name: Collect 국가법령 (law.go.kr)
+        if: ${{ secrets.LAW_GO_KR_OC != '' }}
+        env:
+          CNU_REG_DATA_DIR: .
+          LAW_GO_KR_OC: ${{ secrets.LAW_GO_KR_OC }}
+        run: cnu-collect --source law
+
+      - name: Build search index
+        env:
+          CNU_REG_DATA_DIR: .
+        run: cnu-build-index
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add texts/ pdfs/ index.db
+          git diff --cached --quiet || git commit -m "chore: weekly regulation update ($(date -u +%Y-%m-%d))"
+          git push
