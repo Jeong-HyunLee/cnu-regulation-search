@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # the newest image that still offers Python 3.9
     strategy:
       fail-fast: false
       matrix:
