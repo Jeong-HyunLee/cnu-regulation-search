@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 ocr = ["easyocr"]
+test = ["pytest", "pyyaml"]
 
 [project.scripts]
 cnu-search = "cnu_regulations.search:main"

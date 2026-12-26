@@ -1,6 +1,6 @@
 # cnu-regulation-search
 
-충남대학교(CNU) 대학규정, 산학협력단 규정, 국가 연구개발 관련 법령을 자동 수집하고 SQLite FTS5 전문검색 인덱스를 구축하는 CLI 도구입니다. GitHub Actions를 통해 주 1회 자동 수집/인덱싱이 가능합니다.
+충남대학교(CNU) 대학규정, 산학협력단 규정, 국가 연구개발 관련 법령을 자동 수집하고 SQLite FTS5 전문검색 인덱스를 구축하는 CLI 도구입니다. GitHub Actions로 수집과 인덱싱을 실행할 수 있습니다.
 
 ## 설치
 
@@ -69,9 +69,9 @@ cnu-build-index
   index.db  # SQLite FTS5 검색 인덱스
 ```
 
-## GitHub Actions 자동 수집
+## GitHub Actions 수집
 
-매주 일요일 02:00 UTC에 자동 수집이 실행됩니다. 산학협력단 규정은 API 키 없이 수집됩니다.
+Actions 탭에서 `Weekly Regulation Collection`을 직접 실행합니다. 매주 자동으로 돌리려면 `.github/workflows/weekly-collect.yml`의 주석에 있는 `schedule`을 켜십시오. 산학협력단 규정은 API 키 없이 수집됩니다.
 
 대학규정과 국가법령 수집을 위해서는 Repository Settings > Secrets에 `LAW_GO_KR_OC`를 설정하십시오.
 
@@ -85,6 +85,13 @@ cnu-build-index
 4. IP/도메인 등록
 
 환경변수 `LAW_GO_KR_OC` 또는 `--oc` 인자로 전달합니다.
+
+## 테스트
+
+```bash
+pip install -e ".[test]"
+python -m pytest -q
+```
 
 ## 라이선스
 
