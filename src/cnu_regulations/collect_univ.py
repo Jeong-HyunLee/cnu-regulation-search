@@ -154,7 +154,8 @@ def run(oc=None, data_dir=None):
     collected = 0
     for item in all_items:
         reg_id = item.get("행정규칙일련번호", "")
-        name = item.get("행정규칙명", f"unknown_{reg_id}")
+        # law.go.kr marks the search word in the name with <strong> tags
+        name = re.sub(r"<[^>]+>", "", str(item.get("행정규칙명") or f"unknown_{reg_id}")).strip()
         prom_date = item.get("발령일자", "")
         reg_type = item.get("행정규칙종류", "")
 
