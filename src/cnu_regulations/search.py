@@ -26,33 +26,31 @@ def search(query, source="all", limit=10, db_path=None):
     conn = sqlite3.connect(str(db_path))
     cur = conn.cursor()
 
-    # Escape special FTS5 characters
-    safe_query = query.replace('"', '""')
+    where = "regulations MATCH ?" if source == "all" else "regulations MATCH ? AND source = ?"
+    extra = () if source == "all" else (source,)
+    sql = f"""
+        SELECT name, source, category, subcategory,
+               snippet(regulations, 4, '>>>', '<<<', '...', 64) as snippet,
+               file_name,
+               rank
+        FROM regulations
+        WHERE {where}
+        ORDER BY rank
+        LIMIT ?
+    """
 
-    if source == "all":
-        cur.execute("""
-            SELECT name, source, category, subcategory,
-                   snippet(regulations, 4, '>>>', '<<<', '...', 64) as snippet,
-                   file_name,
-                   rank
-            FROM regulations
-            WHERE regulations MATCH ?
-            ORDER BY rank
-            LIMIT ?
-        """, (safe_query, limit))
-    else:
-        cur.execute("""
-            SELECT name, source, category, subcategory,
-                   snippet(regulations, 4, '>>>', '<<<', '...', 64) as snippet,
-                   file_name,
-                   rank
-            FROM regulations
-            WHERE regulations MATCH ? AND source = ?
-            ORDER BY rank
-            LIMIT ?
-        """, (safe_query, source, limit))
-
-    results = cur.fetchall()
+    # The query is tried as written, so FTS5 syntax (phrases, OR, prefix*) keeps
+    # working. Text such as "R&D" or "G-LAMP" is not valid FTS5 syntax; it is
+    # then searched again with every word quoted.
+    try:
+        cur.execute(sql, (query, *extra, limit))
+        results = cur.fetchall()
+    except sqlite3.OperationalError:
+        quoted = " ".join('"%s"' % word.replace('"', '""') for word in query.split())
+        results = []
+        if quoted:
+            cur.execute(sql, (quoted, *extra, limit))
+            results = cur.fetchall()
     conn.close()
     return results
 

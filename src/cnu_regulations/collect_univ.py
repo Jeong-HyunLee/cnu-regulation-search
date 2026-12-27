@@ -13,8 +13,8 @@ from pathlib import Path
 
 from .config import get_text_dir
 
-SEARCH_URL = "http://www.law.go.kr/DRF/lawSearch.do"
-DETAIL_URL = "http://www.law.go.kr/DRF/lawService.do"
+SEARCH_URL = "https://www.law.go.kr/DRF/lawSearch.do"
+DETAIL_URL = "https://www.law.go.kr/DRF/lawService.do"
 
 SESSION = requests.Session()
 SESSION.headers.update({

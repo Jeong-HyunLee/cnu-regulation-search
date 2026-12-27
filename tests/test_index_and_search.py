@@ -71,3 +71,19 @@ def test_command_line_prints_json(data_dir, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["cnu-search", "-q", "학칙", "-s", "univ", "--json"])
     search.main()
     assert [row["name"] for row in json.loads(capsys.readouterr().out)] == ["충남대학교 학칙"]
+
+
+def test_words_with_symbols_do_not_stop_the_search(data_dir):
+    (data_dir / "texts" / "law_사용기준_2.txt").write_text(
+        f"SOURCE: 국가법령\nNAME: R&D 사용기준\n{SEP}\n\n" + "제1조(목적) 이 R&D 사용기준은 G-LAMP 사업비 집행을 정한다. " * 3,
+        encoding="utf-8")
+    build_index.run()
+    assert [row[0] for row in search.search("R&D 사용기준")] == ["R&D 사용기준"]
+    assert [row[0] for row in search.search("G-LAMP")] == ["R&D 사용기준"]
+    assert search.search("&") == []
+
+
+def test_fts_syntax_still_works(data_dir):
+    build_index.run()
+    assert len(search.search("졸업에 OR 국가연구개발을")) == 2
+    assert search.search('"연구비 집행에"')
