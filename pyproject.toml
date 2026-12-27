@@ -22,6 +22,7 @@ test = ["pytest", "pyyaml"]
 cnu-search = "cnu_regulations.search:main"
 cnu-collect = "cnu_regulations.cli:collect_main"
 cnu-build-index = "cnu_regulations.build_index:main"
+cnu-update = "cnu_regulations.update:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

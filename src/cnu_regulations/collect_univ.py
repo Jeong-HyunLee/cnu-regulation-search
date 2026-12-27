@@ -9,6 +9,8 @@ import os
 import re
 import time
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from pathlib import Path
 
 from .config import get_text_dir
@@ -17,6 +19,7 @@ SEARCH_URL = "https://www.law.go.kr/DRF/lawSearch.do"
 DETAIL_URL = "https://www.law.go.kr/DRF/lawService.do"
 
 SESSION = requests.Session()
+SESSION.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=5, status_forcelist=(502, 503, 504))))
 SESSION.headers.update({
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 })
