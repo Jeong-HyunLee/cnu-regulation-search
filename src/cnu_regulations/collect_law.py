@@ -12,6 +12,8 @@ import os
 import re
 import time
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from pathlib import Path
 
 from .config import get_text_dir
@@ -20,6 +22,7 @@ SEARCH_URL = "https://www.law.go.kr/DRF/lawSearch.do"
 DETAIL_URL = "https://www.law.go.kr/DRF/lawService.do"
 
 SESSION = requests.Session()
+SESSION.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=5, status_forcelist=(502, 503, 504))))
 SESSION.headers.update({
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 })
@@ -46,6 +49,23 @@ ADMRUL_QUERIES = [
     # 국가유산청 (구 문화재청)
     "국가유산 학술연구",
     "문화재 보수정비 및 손상방지를 위한 연구",
+]
+
+
+# Texts that the searches above miss: each is looked up by its exact name (add your own)
+EXTRA = [
+    ("law", "고등교육법 시행령"),
+    ("law", "공무원 여비 규정"),
+    ("law", "국가연구개발혁신법 시행규칙"),
+    ("admrul", "과학기술정보통신부 과학기술분야 연구개발사업처리규정"),
+    ("admrul", "과학기술정보통신부 소관 과학기술 분야 연구개발사업 보안관리지침"),
+    ("admrul", "기상청 소관 연구개발사업 처리규정"),
+    ("admrul", "국가유산청 소관 국가유산 연구개발사업 관리규정"),
+    ("admrul", "환경기술개발사업 운영규정"),
+    ("admrul", "에너지기술개발사업 공통 운영요령"),
+    ("admrul", "국가연구개발 시설ㆍ장비의 관리 등에 관한 표준지침"),
+    ("admrul", "국가연구개발정보처리기준"),
+    ("admrul", "국가연구개발사업 보안대책"),
 ]
 
 
@@ -192,6 +212,43 @@ def save_text(name, source_label, category, text, reg_id, prom_date, reg_type, t
     return txt_path
 
 
+def collect_extra(oc, text_dir):
+    """Follow the EXTRA texts by exact name. Returns how many are now current in text_dir."""
+    found = 0
+    squash = lambda value: re.sub(r"\s", "", str(value))
+    for target, wanted in EXTRA:
+        name_key, id_key = (("법령명한글", "법령일련번호") if target == "law"
+                            else ("행정규칙명", "행정규칙일련번호"))
+        items = [item for item in search_law(oc, wanted, target=target, display=50)
+                 if squash(item.get(name_key, "")) == squash(wanted)
+                 and (target == "law" or item.get("현행연혁구분") == "현행")]
+        if not items:
+            print(f"  [not found] {wanted}")
+            continue
+        item = max(items, key=lambda i: str(i.get("공포일자") or i.get("발령일자") or ""))
+        reg_id = str(item.get(id_key, ""))
+        if list(text_dir.glob(f"law_*_{reg_id}.txt")):
+            print(f"  [current] {wanted} ({reg_id})")
+            found += 1
+            continue
+        if target == "law":
+            text = extract_law_text(get_law_detail(oc, reg_id))
+            reg_type = category = item.get("법령구분명", "")
+            prom_date = item.get("공포일자", "")
+        else:
+            text = extract_admrul_text(get_admrul_detail(oc, reg_id))
+            reg_type, category = item.get("행정규칙종류", ""), item.get("소관부처명", "")
+            prom_date = item.get("발령일자", "")
+        if not text or len(text) <= 50:
+            print(f"  [skip] {wanted}: no text")
+            continue
+        path = save_text(wanted, "국가법령", category, text, reg_id, prom_date, reg_type, text_dir)
+        print(f"    [indexed] {path.name} ({len(text)} chars)")
+        found += 1
+        time.sleep(0.5)
+    return found
+
+
 def run(oc=None, data_dir=None):
     """Collect national laws/rules. Returns count of collected texts."""
     oc = oc or os.environ.get("LAW_GO_KR_OC")
@@ -274,6 +331,9 @@ def run(oc=None, data_dir=None):
                 print(f"    [skip] No/short text ({len(text) if text else 0} chars)")
 
             time.sleep(0.5)
+
+    print("\n=== Collecting the texts that are followed by exact name ===\n")
+    collected += collect_extra(oc, text_dir)
 
     print(f"\nDone. Collected {collected} national laws/rules.")
     return collected

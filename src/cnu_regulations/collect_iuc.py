@@ -6,6 +6,8 @@ Downloads PDFs and extracts text.
 import re
 import time
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from pathlib import Path
 
 try:
@@ -56,6 +58,7 @@ CATEGORIES = [
 ]
 
 SESSION = requests.Session()
+SESSION.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=5, status_forcelist=(502, 503, 504))))
 SESSION.headers.update({
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 })
@@ -123,7 +126,8 @@ def download_pdf(article_no, attach_no, filename, category, subcategory, pdf_dir
         safe_name += '.pdf'
 
     out_path = pdf_dir / safe_name
-    if out_path.exists():
+    # a revision posted under the same file name replaces the saved copy
+    if out_path.exists() and (resp.content[:5] != b'%PDF-' or out_path.read_bytes() == resp.content):
         print(f"  [skip] {safe_name} (already exists)")
         return out_path
 
@@ -199,6 +203,7 @@ def run(data_dir=None):
                 print(f"     [error] Failed to fetch page: {e}")
 
     print(f"\n\nDone. Collected {collected} regulation texts.")
+    return collected
 
 
 def main():

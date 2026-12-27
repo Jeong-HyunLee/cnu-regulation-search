@@ -52,6 +52,26 @@ cnu-build-index
 
 수집 후 반드시 인덱스를 재빌드해야 검색에 반영됩니다.
 
+### 주기적 갱신
+
+```bash
+cnu-update --oc YOUR_API_KEY
+```
+
+수집, 옛 판 정리, 인덱스 빌드를 한 번에 하고 새로 생긴 문서, 바뀐 문서, 빠진 문서를 알려 줍니다. 같은 이름의 대학규정·법령은 최신 판만 `texts/`에 남기고 옛 판은 `texts-superseded/`로 옮깁니다. 수집에 실패하거나 문서 수가 지난번의 90% 아래로 줄면 종료 코드가 1입니다. API 키가 없으면 산학협력단 규정만 수집합니다. 수가 줄어든 것이 정상이면 데이터 디렉토리의 `update-state.json`을 지워 기준을 다시 잡으십시오.
+
+검색어로 잡히지 않는 법령·행정규칙은 `collect_law.py`의 `EXTRA` 목록에 정확한 이름을 적으면 따라갑니다.
+
+한 달에 한 번 자동으로 돌리려면 운영체제의 예약 기능에 등록합니다. 키는 환경변수 `LAW_GO_KR_OC`에 두십시오.
+
+```bash
+# Windows (매월 1일 08:40)
+schtasks /Create /TN cnu-update /SC MONTHLY /D 1 /ST 08:40 /TR cnu-update
+
+# macOS·Linux (crontab)
+40 8 1 * * cnu-update
+```
+
 ## 데이터 디렉토리
 
 기본 위치: `~/.cnu-regulations/`
@@ -61,6 +81,7 @@ cnu-build-index
 ```
 ~/.cnu-regulations/
   texts/    # 추출된 규정 텍스트 (.txt)
+  texts-superseded/  # 새 판에 밀린 옛 판 (cnu-update)
   pdfs/     # 다운로드된 원본 PDF (산학협력단)
   index.db  # SQLite FTS5 검색 인덱스
 ```
