@@ -5,11 +5,7 @@
 ## 설치
 
 ```bash
-# PyPI (향후)
-pip install cnu-regulation-search
-
-# 소스에서 설치
-git clone https://github.com/YOUR_USER/cnu-regulation-search.git
+git clone https://github.com/Jeong-HyunLee/cnu-regulation-search.git
 cd cnu-regulation-search
 pip install -e .
 ```
@@ -75,7 +71,17 @@ Actions 탭에서 `Weekly Regulation Collection`을 직접 실행합니다. 매�
 
 대학규정과 국가법령 수집을 위해서는 Repository Settings > Secrets에 `LAW_GO_KR_OC`를 설정하십시오.
 
-수집된 `texts/`, `index.db`는 저장소에 커밋되므로, clone만으로 검색이 가능합니다.
+저장소에는 코드만 있고 수집 자료는 없습니다. 수집 워크플로를 실행하면 `texts/`, `pdfs/`, `index.db`가 저장소에 커밋됩니다.
+
+## 법제처 공식 MCP (AI 도구에서 바로 조회)
+
+법제처는 Claude·ChatGPT·Gemini에서 법령을 조회하는 MCP 서버를 제공합니다. 인증키가 필요 없고, 커넥터 주소는 `https://www.law.go.kr/lawmcp`입니다([연결가이드](https://open.law.go.kr/LSO/mcp/mcpConnectGuide.do)). 2026-12-17의 1.1.0판부터 대학 학칙·학교규정도 조회됩니다. Claude Code에서는 다음 한 줄로 연결합니다.
+
+```bash
+claude mcp add --transport http law https://www.law.go.kr/lawmcp
+```
+
+긴 규정은 일부 조문이 생략되어 오므로 조 번호를 지정해 다시 조회해야 합니다. 산학협력단 홈페이지의 규정은 이 서버에서 확인되지 않아 `cnu-collect --source iuc`로 모읍니다.
 
 ## law.go.kr API 키
 
